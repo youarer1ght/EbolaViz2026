@@ -101,7 +101,7 @@ EbolaViz2026/
 │   └── merge_geojson.py              # 合并 DRC+UGA GeoJSON
 ├── tests/
 │   ├── unit.test.js                  # 95 断言 — Store/Actions/Colors/DataLoader/stateKeysEqual 纯逻辑
-│   ├── data.test.js                  # 602 断言 — JSON 字段/交叉校验/GeoJSON 结构
+│   ├── data.test.js                  # 738 断言 — JSON 字段/交叉校验/GeoJSON 结构
 │   ├── option.test.js                # 78 断言 — 5 视图 init→render→reset→destroy 合约
 │   ├── coordination.test.js          # 33 断言 — 联动事件链验证
 │   └── smoke.test.js                 # 5 断言 — Mock ECharts + DOM 冒烟
@@ -124,7 +124,7 @@ npx serve . -p 8080                     # 备选：自动 CORS + SPA fallback
 python3 scripts/build_real_data.py      # CSV → JSON
 python3 scripts/extrapolate_cases.py    # 时间序列外推
 
-# 测试（共 5 套，885 断言）
+# 测试（共 5 套，949 断言）
 node tests/unit.test.js               # 95 — 纯逻辑：Store + Actions + Colors + DataLoader + stateKeysEqual
 node tests/data.test.js               # 674 — 数据完整性 + 政策事件校验
 node tests/option.test.js             # 78 — 视图合约

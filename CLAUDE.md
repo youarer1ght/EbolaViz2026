@@ -21,18 +21,19 @@ conda activate EBOLAVIZ                           # Activate Python env
 python3 scripts/build_real_data.py                # Regenerate analysis datasets from CSV sources
 # → Reads data/*.csv → validates consistency → outputs data/*.json
 python3 scripts/fetch_who_sitrep.py --dry-run     # Fetch WHO AFRO SitRep PDFs (semi-automated)
+python3 scripts/fetch_inrb_data.py --summary      # Fetch INRB-UMIE daily case data from GitHub
 
 # Data CSV files (editable by Role A — Excel / VS Code / any spreadsheet)
-#   data/cases.csv           — case data: 159 real INSP records (5/14–5/28) + SEIR extrapolation (5/29–8/15), 10,557 total
-#   data/demographics.csv    — 522 health zones: population, density, urban%, health sites
-#   data/policy_events.csv   — 25 policy/humanitarian events (web-scraped from WHO/ReliefWeb/Africa CDC/news)
+#   data/cases.csv           — case data: 189 real INSP records (5/14–6/13) + SEIR extrapolation (6/14–8/15), 10,598 total
+#   data/demographics.csv    — 524 health zones: population, density, urban%, health sites
+#   data/policy_events.csv   — 33 policy/humanitarian events (web-scraped from WHO/ReliefWeb/Africa CDC/news)
 #   data/border_poe.csv      — 7 Uganda-DRC border crossings
 #
 # Data sources (all CC BY 4.0):
 #
-#   B.1 HDX — 2026 DRC/Uganda Bundibugyo Ebola official dataset (INSP daily cases)
-#       https://data.humdata.org/event/crisis-ebola-bundibugyo-virus-disease
-#   B.2 WHO — Disease Outbreak News (outbreak milestones, cross-border events, response)
+#   B.1 INRB-UMIE/Ebola_DRC_2026 — primary: INSP daily confirmed/suspected cases & deaths, health zone level
+#       https://github.com/INRB-UMIE/Ebola_DRC_2026 (CC BY 4.0, last build: 14 June 2026, SitRep 023)
+#   B.2 WHO — Disease Outbreak News (DON607, June 13) + AFRO Weekly SitReps (outbreak milestones, cross-border, response)
 #       https://www.who.int/emergencies/disease-outbreak-news
 #   B.3 World Bank / HDX — admin boundaries, population, density, urban/rural, border PoE
 #       https://data.worldbank.org/
@@ -165,11 +166,14 @@ All views follow the same pattern:
 | `js/views/parallelView.js` | Parallel coordinates, click-to-select + brush range filter + clear button | ~291 lines |
 | `js/views/policyView.js` | Scatter markers + case trend background + staggered markLine labels | ~176 lines |
 | `js/views/detailView.js` | Stats cards (HTML) + region ranking bar chart (ECharts) | ~239 lines |
-| `scripts/build_real_data.py` | Assembles real data from WHO/World Bank/ReliefWeb sources | ~340 lines |
+| `scripts/build_real_data.py` | CSV→JSON build pipeline: validates cross-file consistency, outputs analysis datasets | ~340 lines |
+| `scripts/fetch_inrb_data.py` | Fetches INRB-UMIE cumulative case data from GitHub → computes daily new cases | ~280 lines |
+| `scripts/fetch_who_sitrep.py` | WHO AFRO SitRep PDF download/extraction pipeline (semi-automated) | ~365 lines |
+| `scripts/update_cases_csv.py` | Merges new INRB real data into cases.csv, replacing SEIR rows | ~290 lines |
 
 ## Testing approach
 
-5 套自动化测试，885 个断言，全部在 Node.js 运行，无需浏览器。
+5 套自动化测试，949 个断言，全部在 Node.js 运行，无需浏览器。
 
 ### 运行
 

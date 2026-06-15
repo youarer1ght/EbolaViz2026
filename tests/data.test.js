@@ -31,7 +31,7 @@ const GEO_OUTBREAK  = JSON.parse(readFileSync(`${GEO_DIR}/outbreak_region.geojso
 section('1. Cases');
 
 ok(Array.isArray(CASES) && CASES.length > 0, 'cases is non-empty array');
-eq(CASES.length, 10557, 'cases total = 10,557');
+eq(CASES.length, 10598, 'cases total = 10,598');
 
 // Every record has required fields
 const requiredFields = ['date', 'country', 'region', 'new_cases', 'new_deaths', 'suspected_cases', 'suspected_deaths'];
@@ -67,7 +67,7 @@ ok(countries.includes('UGA'), 'cases include Uganda (UGA)');
 section('2. Demographics');
 
 ok(Array.isArray(DEMOGRAPHICS) && DEMOGRAPHICS.length > 0, 'demographics is non-empty array');
-eq(DEMOGRAPHICS.length, 522, 'demographics = 522 health zones');
+eq(DEMOGRAPHICS.length, 524, 'demographics = 524 health zones');
 
 const demoFields = [
     // urban_fraction, density, doctors_per_100k may be null for some zones (data availability)
@@ -111,7 +111,7 @@ ok(codRegions.length > 0, `${codRegions.length} DRC regions verified`);
 section('4. Policies');
 
 ok(Array.isArray(POLICIES) && POLICIES.length > 0, 'policies is non-empty array');
-eq(POLICIES.length, 25, 'policies = 25 events');
+eq(POLICIES.length, 33, 'policies = 33 events');
 
 const policyFields = ['id', 'date', 'title', 'type', 'description', 'source'];
 const policyTypes = new Set();

@@ -6262,5 +6262,29 @@
     "beds_per_10k": 4.8,
     "health_sites": 11,
     "source": "World Bank + WHO GHO + HDX + FAO LCCS"
+  },
+  {
+    "country": "COD",
+    "region": "Nyankunde",
+    "province": "Ituri",
+    "population": 97949,
+    "population_density": 109.7,
+    "urban_pct": 0.0,
+    "doctors_per_100k": 2.0,
+    "beds_per_10k": 0.3,
+    "health_sites": 2,
+    "source": "World Bank + WHO GHO + HDX + FAO LCCS"
+  },
+  {
+    "country": "COD",
+    "region": "Gety",
+    "province": "Ituri",
+    "population": 186541,
+    "population_density": 84.2,
+    "urban_pct": 0.0,
+    "doctors_per_100k": 2.2,
+    "beds_per_10k": 0.6,
+    "health_sites": 10,
+    "source": "World Bank + WHO GHO + HDX + FAO LCCS"
   }
 ]

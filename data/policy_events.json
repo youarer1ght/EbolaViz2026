@@ -248,5 +248,85 @@
     "title": "WHO Director warns of disinformation as second outbreak",
     "description": "Dr. Mohamed Janabi: Fighting two outbreaks — Ebola itself and disinformation. Criticized blanket travel restrictions and border closures. Urged screening at official crossings rather than pushing movement to informal routes.",
     "source": "WHO / Africa CDC"
+  },
+  {
+    "id": "P026",
+    "date": "2026-06-07",
+    "type": "health_response",
+    "country": "COD",
+    "region": "Ituri",
+    "title": "WHO upgrades DRC risk to Very High",
+    "description": "DRC: 550 confirmed cases, 101 deaths, 25 health zones across 3 provinces. Ituri 94.2%. Uganda: 19 confirmed, 2 deaths. Risk assessment: National Very High, Regional High, Global Low. 229 new cases in one week.",
+    "source": "WHO AFRO SitRep #04"
+  },
+  {
+    "id": "P027",
+    "date": "2026-06-08",
+    "type": "health_response",
+    "country": "UGA",
+    "region": "Kampala",
+    "title": "WHO DG Tedros visits Uganda, lauds response, urges border reopening",
+    "description": "Tedros praised Uganda's prompt outbreak response and surveillance. Urged reopening of Uganda-DRC border citing economic harm: 'There is no need for restrictions since they affect the economy. Addressing the epicentre is the solution.'",
+    "source": "Al Jazeera / WHO"
+  },
+  {
+    "id": "P028",
+    "date": "2026-06-08",
+    "type": "health_response",
+    "country": "COD",
+    "region": "Kinshasa",
+    "title": "DRC's Prof. Muyembe: Ebola response must be anchored locally",
+    "description": "Interview with The New Humanitarian: Veterans of past Ebola outbreaks advocate community-based approach. Warned against repeating mistakes of 2018-2020 North Kivu outbreak. Emphasized local health worker training and community trust-building.",
+    "source": "The New Humanitarian"
+  },
+  {
+    "id": "P029",
+    "date": "2026-06-09",
+    "type": "surveillance",
+    "country": "COD",
+    "region": "Kinshasa",
+    "title": "WHO EPI-WIN webinar on Bundibugyo Ebola: What We Know",
+    "description": "Webinar providing Member States with overview of Bundibugyo ebolavirus epidemiology, transmission dynamics, clinical features, IPC guidance, and preparedness recommendations. First comprehensive global technical briefing on BVD outbreak.",
+    "source": "WHO"
+  },
+  {
+    "id": "P030",
+    "date": "2026-06-10",
+    "type": "aid",
+    "country": "COD",
+    "region": "Kinshasa",
+    "title": "CEPI allocates $60M for three Bundibugyo vaccine candidates",
+    "description": "Moderna (mRNA platform), IAVI (rVSV platform), and Oxford/Serum Institute of India (ChAdOx platform). Oxford candidate expected in 2–3 months; rVSV-based candidate in 6–9 months. No licensed vaccine exists for Bundibugyo strain.",
+    "source": "CEPI / BMJ / BBC"
+  },
+  {
+    "id": "P031",
+    "date": "2026-06-10",
+    "type": "aid",
+    "country": "COD",
+    "region": "Ituri",
+    "title": "EU allocates €15M humanitarian assistance for Ebola response",
+    "description": "Funding for surveillance, contact tracing, IPC, safe burials, and community engagement in eastern DRC. Part of broader international donor mobilization following $518M Africa CDC/WHO continental plan launch.",
+    "source": "EU / ReliefWeb"
+  },
+  {
+    "id": "P032",
+    "date": "2026-06-11",
+    "type": "health_response",
+    "country": "COD",
+    "region": "Ituri",
+    "title": "EAC deploys 9 mobile labs, 180+ experts, 500 PPE sets",
+    "description": "East African Community activates Rapidly Deployable Expert Pool. Labs at strategic border crossings in DRC, Uganda, Rwanda, Burundi, Tanzania, Kenya, South Sudan. MONUSCO provides 3 armored vehicles for high-risk operational areas.",
+    "source": "EAC / MONUSCO"
+  },
+  {
+    "id": "P033",
+    "date": "2026-06-13",
+    "type": "surveillance",
+    "country": "COD",
+    "region": "Kinshasa",
+    "title": "WHO DON607: DRC 676 confirmed/136 deaths; Uganda 19/2 deaths",
+    "description": "29 health zones across Ituri (93%), North Kivu, South Kivu. 16 healthcare workers infected. Key zones: Bunia (152), Rwampara (111), Mongbwalu (98). Uganda: Kampala and Wakiso districts. CFR 20.1%. Suspected cases revised down from ~750 to 116 after lab rule-outs.",
+    "source": "WHO DON607 / NICD"
   }
 ]

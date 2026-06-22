@@ -545,6 +545,7 @@ export function initHeatmap(dom, store, data) {
     if (hasGeo && params.componentType === 'series' && params.name) {
       const zones = provinceToZones[params.name] || [params.name];
       activeDetailProvince = params.name;
+      _userLockedProvince = true;  // user explicitly picked this province
 
       if (zones.length > 0 && detailChart) {
         showDetailPanel(params.name);
@@ -565,6 +566,7 @@ export function initHeatmap(dom, store, data) {
     if (params.componentType === 'series' && !params.name) {
       store.dispatch(setSelectedRegions([]));
       activeDetailProvince = null;
+      _userLockedProvince = false;
       hideDetailPanel();
     }
   });
@@ -608,6 +610,11 @@ export function initHeatmap(dom, store, data) {
   // Track previous detail province so we only do a full replace when
   // switching provinces (preserving zoom/roam within the same province).
   let _prevDetailProvince = null;
+
+  // When the user explicitly clicks a province on the overview map, lock
+  // the detail panel to that province.  Prevents auto-derivation (used
+  // for cross-view selections) from overriding the user's explicit choice.
+  let _userLockedProvince = false;
 
   // Viewport reset tracking: the store's _resetId increments on every
   // RESET_ALL dispatch (R key / ↺ button).  We detect the change and
@@ -670,9 +677,10 @@ export function initHeatmap(dom, store, data) {
     }
 
     // ── Auto-derive best province from current selection ──
-    // Always recompute so cross-view selections (detail bar, parallel,
-    // timeline) switch the right panel to the most relevant province.
-    if (state.selectedRegions.length > 0 && detailChart) {
+    // Cross-view selections (detail bar, parallel, timeline) switch the
+    // right panel to the most relevant province — but only when the user
+    // hasn't explicitly locked a province by clicking the overview map.
+    if (state.selectedRegions.length > 0 && detailChart && !_userLockedProvince) {
       const provVotes = {};
       for (const r of state.selectedRegions) {
         const prov = zoneToProvince[r];
@@ -683,6 +691,11 @@ export function initHeatmap(dom, store, data) {
         if (count > bestCount) { bestProv = prov; bestCount = count; }
       }
       if (bestProv) activeDetailProvince = bestProv;
+    }
+
+    // Clear lock when selection is fully cleared (R key, ✕ clear, etc.)
+    if (state.selectedRegions.length === 0) {
+      _userLockedProvince = false;
     }
 
     // ── Render province detail panel ──

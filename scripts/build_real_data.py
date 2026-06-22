@@ -17,11 +17,21 @@ Usage:
 """
 import csv
 import json
+import os
 import sys
 from pathlib import Path
 from datetime import datetime
 
 DATA_DIR = Path(__file__).parent.parent / "data"
+
+
+def atomic_write_json(path, data):
+    """Write JSON atomically: temp file → os.replace (atomic on POSIX).
+    Prevents HTTP 404 when dev server reads a half-written file."""
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+    os.replace(tmp, path)  # atomic rename
 GEO_DIR = DATA_DIR / "geo"
 
 # ── Helpers ──
@@ -136,8 +146,7 @@ def build_cases():
     if dates:
         ok(f"Date range: {dates[0]} ~ {dates[-1]}")
 
-    with open(DATA_DIR / "cases_by_region_date.json", "w", encoding="utf-8") as f:
-        json.dump(cases, f, indent=2, ensure_ascii=False)
+    atomic_write_json(DATA_DIR / "cases_by_region_date.json", cases)
     return cases
 
 
@@ -171,8 +180,7 @@ def build_demographics():
     total_pop = sum(d["population"] for d in demos)
     ok(f"Total population: {total_pop/1e6:.1f}M across {len(demos)} health zones")
 
-    with open(DATA_DIR / "demographics.json", "w", encoding="utf-8") as f:
-        json.dump(demos, f, indent=2, ensure_ascii=False)
+    atomic_write_json(DATA_DIR / "demographics.json", demos)
     return demos
 
 
@@ -219,8 +227,7 @@ def build_policy_events():
     for t, n in sorted(type_counts.items()):
         ok(f"  {t}: {n}")
 
-    with open(DATA_DIR / "policy_events.json", "w", encoding="utf-8") as f:
-        json.dump(events, f, indent=2, ensure_ascii=False)
+    atomic_write_json(DATA_DIR / "policy_events.json", events)
     return events
 
 
@@ -241,8 +248,7 @@ def build_poe_data():
         })
 
     ok(f"{len(poes)} border crossing points")
-    with open(DATA_DIR / "border_poe.json", "w", encoding="utf-8") as f:
-        json.dump(poes, f, indent=2, ensure_ascii=False)
+    atomic_write_json(DATA_DIR / "border_poe.json", poes)
     return poes
 
 

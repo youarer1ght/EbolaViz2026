@@ -3,63 +3,287 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>2026 年埃博拉疫情时空可视化分析系统</title>
-  <link rel="stylesheet" href="css/style.css">
+  <title>EbolaViz 2026 — 3D 埃博拉疫情时空可视分析系统</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/sections.css">
+  <link rel="stylesheet" href="css/effects.css">
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js"></script>
 </head>
 <body>
-  <div id="app">
-    <!-- Title Bar -->
-    <header id="titlebar">
-      <h1>🦠 2026 年埃博拉疫情时空可视化分析系统</h1>
-      <div id="controls">
-        <button id="btn-play" title="播放动画">▶ 播放</button>
-        <button id="btn-pause" disabled title="暂停">⏸ 暂停</button>
-        <button id="btn-reset" title="重置所有筛选">↺ 重置</button>
-        <span id="current-date"></span>
-        <span id="data-source" style="font-size:0.7rem;color:#999;margin-left:8px;"></span>
-      </div>
-    </header>
+  <!-- Top Scroll Progress Line -->
+  <div id="scroll-progress" aria-hidden="true"></div>
 
-    <!-- View 1: Spatiotemporal Heatmap (split: overview + province detail) -->
-    <section id="view-heatmap" class="chart-container">
-      <h2>① 疫情时空热力图</h2>
-      <div class="heatmap-split">
-        <div id="chart-heatmap" class="chart"></div>
-        <div class="chart chart-detail-wrapper">
-          <div id="chart-heatmap-detail"></div>
-          <div class="detail-placeholder">
-            <div class="placeholder-icon">🗺️</div>
-            <div>👆 点击左侧地图省份<br>查看卫生区详情</div>
+  <!-- Persistent Sticky Command HUD -->
+  <header id="hud">
+    <div class="hud-left">
+      <a href="#s-hero" class="hud-brand">
+        <span class="brand-pulse"></span>
+        <span>EbolaViz <strong>2026</strong></span>
+      </a>
+      <span class="hud-divider"></span>
+      <span id="hud-section-name" class="hud-section-pill">00 疫情总览</span>
+    </div>
+
+    <div id="hud-filters" class="hud-filters" aria-live="polite"></div>
+
+    <div class="hud-right">
+      <div class="date-pill" id="date-pill">
+        <span class="pulse-dot"></span>
+        <span id="current-date">05-14 ~ 08-15</span>
+      </div>
+      <div class="btn-group">
+        <button id="btn-play" class="ctrl-btn ctrl-primary" title="逐日演进播放 (Space)">▶ 播放</button>
+        <button id="btn-pause" class="ctrl-btn" disabled title="暂停播放 (Space)">⏸</button>
+        <button id="btn-reset" class="ctrl-btn" title="重置所有筛选与视角 (R)">↺ 重置</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Right-Side Chapter Navigation Dots -->
+  <nav id="section-nav" aria-label="章节导航"></nav>
+
+  <!-- 8 Full-Viewport Snap-Scrolling Chapters -->
+  <main id="scroller">
+    <!-- 00 Cover -->
+    <section class="screen screen-hero is-visible" id="s-hero" data-num="00" data-title="疫情总览">
+      <canvas id="hero-particles" aria-hidden="true"></canvas>
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="hero-content">
+        <div class="hero-kicker">2026 DRC · UGANDA OUTBREAK INTELLIGENCE</div>
+        <h1 class="hero-title">2026 埃博拉疫情<br><span class="text-gradient">3D 时空可视分析系统</span></h1>
+        <p class="hero-lead">
+          融合 <strong>INSP 实测病例 (5/14–6/13)</strong>、<strong>SEIR 空间外推模型 (6/14–8/15)</strong>、
+          33 项国际防控政策、524 个卫生区医疗人口画像与 7 个乌干达-刚果(金)跨境口岸数据，全屏展开多维联动探索。
+        </p>
+        <div class="hero-kpis" id="hero-kpis">
+          <div class="hero-kpi kpi-red">
+            <span class="hk-label">累计确诊病例</span>
+            <span class="hk-val" data-count-key="confirmed">0</span>
+            <span class="hk-sub">实测 + SEIR 外推</span>
+          </div>
+          <div class="hero-kpi kpi-orange">
+            <span class="hk-label">累计死亡病例</span>
+            <span class="hk-val" data-count-key="deaths">0</span>
+            <span class="hk-sub">病死率 CFR <b data-count-key="cfr">0%</b></span>
+          </div>
+          <div class="hero-kpi kpi-blue">
+            <span class="hk-label">波及卫生区</span>
+            <span class="hk-val" data-count-key="zones">0</span>
+            <span class="hk-sub">跨刚果(金) & 乌干达</span>
+          </div>
+          <div class="hero-kpi kpi-purple">
+            <span class="hk-label">监测防控事件</span>
+            <span class="hk-val" data-count-key="policies">0</span>
+            <span class="hk-sub">覆盖 7 个跨境口岸</span>
+          </div>
+        </div>
+        <a href="#s-map" class="scroll-cue">
+          <span>向下滑动进入 3D 空间态势</span>
+          <span class="scroll-arrow">↓</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 01 3D Spatial Situation -->
+    <section class="screen" id="s-map" data-num="01" data-title="3D 空间态势">
+      <div class="sec-head reveal">
+        <div class="sec-head-left">
+          <span class="sec-num">01</span>
+          <div>
+            <h2>3D 疫情空间态势</h2>
+            <p class="sec-desc">省份地形高低与色阶共同编码对数病例规模；点击任意省份使其隆起聚焦、其余区域下沉退隐，并同步展开省内卫生区明细。</p>
+          </div>
+        </div>
+        <div class="sec-actions">
+          <button id="btn-map-unlock" class="pill-toggle" type="button" title="解锁后可用滚轮缩放、拖拽旋转 3D 地图">🔒 滚轮已锁（翻页优先）</button>
+        </div>
+      </div>
+      <div class="map3d-layout reveal">
+        <div id="chart-map3d" class="stage-chart"></div>
+        <aside class="glass-panel map-sidebar">
+          <div id="map3d-selection-info" class="sel-card"></div>
+          <div class="panel-block">
+            <div class="panel-title">地形高度 & 对数病例色阶</div>
+            <div id="map3d-legend" class="legend-bar"></div>
+          </div>
+          <div class="panel-block panel-grow">
+            <div class="panel-title">重点受累省份 Top 8 <span class="panel-hint">点击隆起聚焦</span></div>
+            <div id="map3d-prov-list" class="prov-list"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 02 Temporal Trajectory -->
+    <section class="screen" id="s-trend" data-num="02" data-title="时序演进">
+      <div class="sec-head reveal">
+        <div class="sec-head-left">
+          <span class="sec-num">02</span>
+          <div>
+            <h2>疫情时序演进与阶段分解</h2>
+            <p class="sec-desc">每日新增柱状、7 日移动平均、累计病例与运行病死率同屏对照；拖拽底部滑块可全局刷选时间窗。</p>
+          </div>
+        </div>
+        <div class="sec-legend-inline">
+          <span><i style="background:#ef4444"></i>每日新增</span>
+          <span><i style="background:#f59e0b"></i>7日均线</span>
+          <span><i style="background:#38bdf8"></i>累计确诊(右轴)</span>
+          <span><i style="background:#a855f7"></i>CFR%</span>
+        </div>
+      </div>
+      <div class="trend-layout reveal">
+        <div class="glass-card trend-main">
+          <div id="chart-trend" class="fill-chart"></div>
+        </div>
+        <div class="glass-card trend-sub">
+          <div class="sub-card-title">Top 6 省份堆叠构成</div>
+          <div id="chart-trend-stack" class="fill-chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 Policy Intervention & Impact -->
+    <section class="screen" id="s-policy" data-num="03" data-title="政策干预">
+      <div class="sec-head reveal">
+        <div class="sec-head-left">
+          <span class="sec-num">03</span>
+          <div>
+            <h2>防控政策泳道与前后 7 日效果评估</h2>
+            <p class="sec-desc">5 类防控行动沿时间轴分道排布，叠加每日病例背景曲线；点击任意政策节点可更新下方前后 7 日变化对比。</p>
+          </div>
+        </div>
+        <div class="sec-legend-inline">
+          <span><i style="background:#d32f2f"></i>封控</span>
+          <span><i style="background:#22c55e"></i>疫苗</span>
+          <span><i style="background:#38bdf8"></i>援助</span>
+          <span><i style="background:#f59e0b"></i>监测</span>
+          <span><i style="background:#a855f7"></i>医疗</span>
+        </div>
+      </div>
+      <div class="policy-layout reveal">
+        <div class="glass-card policy-chart-card">
+          <div id="chart-policy" class="fill-chart"></div>
+        </div>
+        <div id="policy-impact-grid" class="impact-grid"></div>
+      </div>
+    </section>
+
+    <!-- 04 Multi-Factor Correlation -->
+    <section class="screen" id="s-factors" data-num="04" data-title="多因素关联">
+      <div class="sec-head reveal">
+        <div class="sec-head-left">
+          <span class="sec-num">04</span>
+          <div>
+            <h2>医疗资源与疫情多因素相关性分析</h2>
+            <p class="sec-desc">左侧 6×6 Pearson 相关矩阵诚实呈现两两相关系数（避免无意义的折线误导）；点击任意单元格，右侧即时展开该对指标的气泡散点与线性回归。</p>
+          </div>
+        </div>
+      </div>
+      <div class="split-2col reveal">
+        <div class="glass-card col-card">
+          <div class="sub-card-title">六维 Pearson 相关系数矩阵（点击任意非对角格切换右图）</div>
+          <div id="chart-corr" class="fill-chart"></div>
+        </div>
+        <div class="glass-card col-card">
+          <div id="scatter-pair-title" class="sub-card-title">确诊数 × 病死率 散点回归（气泡大小=确诊数）</div>
+          <div id="chart-scatter" class="fill-chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 Outbreak Hierarchy & Ranking -->
+    <section class="screen" id="s-structure" data-num="05" data-title="疫情结构">
+      <div class="sec-head reveal">
+        <div class="sec-head-left">
+          <span class="sec-num">05</span>
+          <div>
+            <h2>层级占比结构与高危疫区排行</h2>
+            <p class="sec-desc">左侧旭日图展开「国家 → 省份 → 卫生区」三级占比；右侧展示当前筛选态核心指标与 Top 15 疫区 CFR 排行。</p>
+          </div>
+        </div>
+      </div>
+      <div class="structure-layout reveal">
+        <div class="glass-card col-card">
+          <div class="sub-card-title">国家 → 省 → 卫生区三级旭日图（点击扇区联动筛选）</div>
+          <div id="chart-sunburst" class="fill-chart"></div>
+        </div>
+        <div class="glass-card col-card">
+          <div class="sub-card-title">当前态势 KPI 与 Top 15 疫区排行（条形色=CFR 0–20%+）</div>
+          <div id="chart-ranking" class="fill-chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 Cross-Border Spread -->
+    <section class="screen" id="s-border" data-num="06" data-title="跨境传播">
+      <div class="sec-head reveal">
+        <div class="sec-head-left">
+          <span class="sec-num">06</span>
+          <div>
+            <h2>乌干达-刚果(金)跨境口岸与外溢路径</h2>
+            <p class="sec-desc">结合 7 个重点陆路口岸（border_poe）与刚果东部高发疫源，动态展示向乌干达病例区的外溢飞线与乌干达疫情曲线。</p>
+          </div>
+        </div>
+      </div>
+      <div class="border-layout reveal">
+        <div class="glass-card col-card">
+          <div class="sub-card-title">跨境口岸监测与外溢飞线（点击口岸高亮周边卫生区）</div>
+          <div id="chart-border-map" class="fill-chart"></div>
+        </div>
+        <div class="border-right">
+          <div class="glass-card col-card" style="flex:1.15;">
+            <div class="sub-card-title">乌干达每日新增与累计病例曲线</div>
+            <div id="chart-border-trend" class="fill-chart"></div>
+          </div>
+          <div class="glass-card poe-card">
+            <div class="sub-card-title">7 个边境监测口岸 (Border PoE)</div>
+            <div id="poe-chips" class="poe-chips"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- View 2: Timeline -->
-    <section id="view-timeline" class="chart-container">
-      <h2>② 时序趋势图 <span style="font-size:0.7rem;color:#999;">(dataZoom 刷选时间段)</span></h2>
-      <div id="chart-timeline" class="chart"></div>
+    <!-- 07 Sources & Methodology -->
+    <section class="screen" id="s-meta" data-num="07" data-title="数据与方法">
+      <div class="sec-head reveal">
+        <div class="sec-head-left">
+          <span class="sec-num">07</span>
+          <div>
+            <h2>数据来源、建模方法与 AI 协作声明</h2>
+            <p class="sec-desc">所有原始数据均采用 CC BY 4.0 学术开放许可，纯前端静态部署，无需后端与构建工具。</p>
+          </div>
+        </div>
+      </div>
+      <div class="meta-grid reveal">
+        <article class="glass-card meta-card">
+          <h3>数据来源（CC BY 4.0）</h3>
+          <ul>
+            <li><strong>INRB-UMIE / INSP</strong>：2026-05-14 至 2026-06-13 真实逐日确诊/死亡/疑似病例（189 条卫生区级实测记录）及卫生区质心坐标。</li>
+            <li><strong>WHO AFRO / DON 607</strong>：疫情里程碑、跨境监测及国际响应周报。</li>
+            <li><strong>WorldPop / World Bank / healthsites.io / FAO LCCS</strong>：524 个卫生区人口、密度、城镇化率、每十万人医生数与每万人床位数。</li>
+            <li><strong>ReliefWeb & Africa CDC</strong>：33 项封控、疫苗、援助、监测与医疗响应政策事件及 7 个乌干达-刚果(金)陆路口岸。</li>
+          </ul>
+        </article>
+        <article class="glass-card meta-card">
+          <h3>SEIR 空间外推与可视化方法</h3>
+          <ul>
+            <li><strong>两阶段数据融合</strong>：6/13 之前严格采用 INSP 实测记录；6/14–8/15 基于 SEIR 仓室模型与重力模型空间扩散生成（在所有时间轴中均以蓝色虚线与淡色区间明确标出）。</li>
+            <li><strong>跨屏多视图联动</strong>：全站 8 个视图共享单一集中式 Store，顶部常驻 HUD 实时映射全局时间窗、卫生区与政策筛选状态，配合 IntersectionObserver 懒加载与脏标记重绘确保流畅度。</li>
+            <li><strong>视觉编码原则</strong>：病例量统一采用对数色阶避免指数分布压扁低值区；平行坐标采用 P95 分位抑制极端离群值。</li>
+          </ul>
+        </article>
+        <article class="glass-card meta-card">
+          <h3>AI 使用声明（课程要求）</h3>
+          <ul>
+            <li><strong>分析任务与设计决策</strong>：由项目团队确定疫情时空演进、政策前后对比、医疗资源关联与跨境口岸传播 4 大核心分析任务及整屏叙事结构。</li>
+            <li><strong>AI 辅助角色</strong>：使用 <strong>Claude Opus</strong> 作为前端架构导师制定 8 屏 3D 重构蓝图与视觉验收标准；使用 <strong>Gemini</strong> 负责工程实现、自动化测试重构与浏览器逐屏实测验证。</li>
+            <li><strong>可复现性</strong>：纯静态 ES Modules + ECharts 5 / ECharts-GL CDN，执行 <code>python3 -m http.server 8080</code> 即可在本地启动，<code>node --test tests/*.test.js</code> 运行全量单元测试。</li>
+          </ul>
+        </article>
+      </div>
     </section>
-
-    <!-- View 3: Parallel Coordinates -->
-    <section id="view-parallel" class="chart-container">
-      <h2>③ 多因素关联分析（平行坐标图）</h2>
-      <div id="chart-parallel" class="chart"></div>
-    </section>
-
-    <!-- View 4: Policy Timeline -->
-    <section id="view-policy" class="chart-container">
-      <h2>④ 防控政策时间轴</h2>
-      <div id="chart-policy" class="chart"></div>
-    </section>
-
-    <!-- View 5: Detail Panel -->
-    <section id="view-detail" class="chart-container">
-      <h2>⑤ 详情与统计面板</h2>
-      <div id="chart-detail" class="chart"></div>
-    </section>
-  </div>
+  </main>
 
   <script type="module" src="js/main.js"></script>
 </body>

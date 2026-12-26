@@ -1,6 +1,6 @@
-# EbolaViz2026 — 2026 年埃博拉疫情时空可视化分析系统
+# EbolaViz2026 — 2026 年埃博拉疫情 3D 时空可视分析系统
 
-> 数据可视化导论课程大作业 | 3 人团队 | 2026 Spring
+> 数据可视化导论课程大作业 | 3 人团队 | 纯前端零构建部署（ECharts 5 + ECharts-GL + Lucide Icons）
 
 ---
 
@@ -13,61 +13,48 @@ python3 -m http.server 8080 -b localhost
 # 浏览器打开 http://localhost:8080
 ```
 
-> 看到封面粒子背景 + 4 张数字滚动 KPI + 顶部常驻 HUD 即成功。向下滚动（或点击右侧导航点）浏览全部 8 个整屏分析章节。
-> 端口被占用时换一个即可（如 `8888`、`3000`）。
+> 看到封面粒子背景、4 张数字滚动 KPI 卡片与顶部常驻 HUD 即启动成功。向下滚动或点击右侧章节导航点可浏览全部 8 个整屏分析章节。
 
-### 备选：npx serve
-
-如果机器上没有 Python 3，或者希望自动处理 CORS / SPA fallback / 端口冲突：
+### 备选启动方式（`npx serve`）
 
 ```bash
 npx serve . -p 8080
-# 浏览器打开 http://localhost:8080
 ```
 
-| | `python3 -m http.server` | `npx serve .` |
+| 方式 | 依赖 | 特点 |
 |---|---|---|
-| 依赖 | Python 3（系统自带） | Node.js + npm（自动下载 `serve`） |
-| 首次启动 | 即时 | 需联网下载 `serve` 包（~2 MB），后续使用缓存即时 |
-| 端口指定 | `8080 -b localhost` | `-p 8080`，默认绑定 `localhost` |
-| CORS 头 | 无 | 默认带 CORS 头（可跨域调试） |
-| SPA fallback | 无（手动输入完整路径） | 自动将未知路径重定向到 `index.html` |
-| 目录列表 | 显示文件列表 | 默认显示文件列表，`-s` 启用 SPA 模式 |
-| 适用场景 | 快速预览，零配置 | 模拟静态部署环境（更接近 GitHub Pages） |
-
-`-b localhost` 确保终端输出 `http://localhost:8080` 而非无法点击的 `http://0.0.0.0:8080`。如果 Python 版本较旧不支持 `-b`，忽略即可，手动在浏览器输入 `localhost:8080`。
+| `python3 -m http.server 8080 -b localhost` | Python 3（系统自带） | 零下载、即时启动 |
+| `npx serve . -p 8080` | Node.js | 自动带 CORS 头，接近 GitHub Pages 静态部署 |
 
 ---
 
-## 📖 文档导航
+## 系统亮点（8 屏 3D 叙事式工作台）
 
-### 按阅读目的查找
+| 章节 | 核心视图与交互 |
+|---|---|
+| **00 封面总览** | Canvas 粒子连线背景（离屏自动暂停）+ 4 张动画计数 KPI + 下滑引导 |
+| **01 3D 空间态势** | ECharts-GL `map3D` 地形浮雕（高度 + 对数色阶双编码）；点击省份隆起至画布中央聚焦、其余区域下沉退隐，点击空白复位；默认锁滚轮优先翻页，支持一键解锁自由旋转 |
+| **02 时序演进** | 每日新增柱 + 7 日均线 + 累计确诊（右轴）+ 运行 CFR + `6/13` 实测/SEIR 分界；底部滑块刷选全局时间窗；下方 Top 6 省份堆叠面积 |
+| **03 政策干预** | 全宽 5 泳道政策时间轴 + 每日病例面积背景 + 4 张「前后 7 日病例变化」效果对比卡 |
+| **04 多因素关联** | 6×6 Pearson 相关系数矩阵热力图 + 点击任意单元格实时切换右侧气泡散点与 OLS 回归（`r` / `R²`） |
+| **05 疫情结构** | 国家 → 省 → 卫生区三级旭日图 + 2×3 态势 KPI + Top 15 CFR 渐变排行 |
+| **06 跨境传播** | 7 个乌干达-刚果(金)陆路口岸涟漪 + 疫源外溢飞线动画 + 乌干达日增/累计曲线 |
+| **07 数据与方法** | 非对称 Bento 布局：CC BY 4.0 数据来源矩阵、三步建模说明与 AI 协作声明 |
 
-| 我想… | 看这个 |
-|-------|--------|
-| 快速启动项目 | `README.md`（本文件）→ 快速开始 |
-| 了解开发命令和架构 | [CLAUDE.md](CLAUDE.md) — 启动命令、数据流、视图接口规范 |
-| 理解设计原理和技术细节 | [docs/系统文档.md](docs/系统文档.md) — 分析任务、视图设计、协调机制、案例展示、SEIR 外推方法、维护指南 |
-| 查看 3D 整屏重构与改良报告 | [docs/重构与改良报告.md](docs/重构与改良报告.md) — 8 屏 3D 架构、相关性矩阵替代平行坐标分析、测试重构与验证 |
-| 查看各成员负责什么 | [docs/分工说明.md](docs/分工说明.md) — A/B/C 角色职责 + 具体文件列表 |
-| 看中期报告（历史快照） | [docs/中期文档.md](docs/中期文档.md) — 七章中期报告，记录项目开发中段状态 |
+- **跨屏多视图联动**：顶部常驻吸顶 HUD 实时展示全局筛选芯片（时间窗 / 已选卫生区 / 对照政策，支持逐项清除），配合 `IntersectionObserver` 懒加载与脏标记重绘。
+- **快捷键**：`Space` 播放/暂停逐日演进 · `R` 全局重置 · `PageUp` / `PageDown` 切换章节。
 
-### 按角色查找
+---
 
-| 角色 | 必读 |
-|------|------|
-| **助教**（运行系统） | README 快速开始 + [CLAUDE.md](CLAUDE.md) 命令 |
-| **助教**（评审作业） | [docs/系统文档.md](docs/系统文档.md) + [docs/分工说明.md](docs/分工说明.md) |
-| **开发者**（接手维护） | [CLAUDE.md](CLAUDE.md) + [docs/系统文档.md §第五章](docs/系统文档.md#第五章-后续维护指南) |
-| **答辩评委** | [docs/系统文档.md §第三章](docs/系统文档.md#第三章-案例展示-case-study) 案例展示 + [§2.4](docs/系统文档.md#24-关键设计决策) 设计决策 |
+## 文档导航
 
-### 提交作业需要的文档
-
-| 文档 | 作用 |
-|------|------|
-| [docs/系统文档.md](docs/系统文档.md) | ⭐ 核心提交文档：设计需求、系统架构、案例展示、AI 声明 |
-| [docs/中期文档.md](docs/中期文档.md) | 中期阶段报告（可作为附录提交） |
-| [docs/分工说明.md](docs/分工说明.md) | 团队分工与贡献度说明 |
+| 文档 | 说明 |
+|---|---|
+| [docs/系统文档.md](docs/系统文档.md) | ⭐ 课程核心提交文档：设计需求、8 屏架构、SEIR 外推方法、案例分析、AI 声明与维护指南 |
+| [docs/重构与改良报告.md](docs/重构与改良报告.md) | 从 2D 仪表盘到 8 屏 3D 工作台的完整重构演进、统计反思与性能优化复盘 |
+| [CLAUDE.md](CLAUDE.md) | 开发者与 AI 协作指南：目录职责、状态流、测试契约与答辩设计决策 |
+| [docs/分工说明.md](docs/分工说明.md) | 团队 3 人分工与贡献度说明 |
+| [docs/中期文档.md](docs/中期文档.md) | 中期阶段报告（历史快照） |
 
 ---
 
@@ -75,43 +62,39 @@ npx serve . -p 8080
 
 ```
 EbolaViz2026/
-├── index.html                         # 8 屏整屏滚动 SPA 入口（ECharts 5 + ECharts-GL CDN）
+├── index.html                   # 8 屏整屏滚动 SPA 入口（ECharts 5 + ECharts-GL + Lucide CDN）
 ├── css/
-│   ├── base.css                       # 深色设计变量、常驻吸顶 HUD、右侧章节导航点
-│   ├── sections.css                   # 8 个 100vh 吸附滚动章节与响应式网格
-│   └── effects.css                    # 滚动渐显动效、发光与动画
+│   ├── base.css                 # 设计变量、大气战术背景层、常驻吸顶 HUD、章节导航点
+│   ├── sections.css             # 8 个 100vh 吸附滚动章节与 Bento/网格布局
+│   └── effects.css              # 滚动渐显、脉冲与动效
 ├── js/
-│   ├── main.js                        # 入口：并行加载数据 → Store → HUD/特效/懒加载章节
-│   ├── store.js                       # 集中式可观察 Store + reducer
-│   ├── actions.js                     # Action creators
+│   ├── main.js                  # 入口：并行加载数据 → Store → HUD / 特效 / 懒加载章节
+│   ├── store.js                 # 集中式可观察 Store + reducer
+│   ├── actions.js               # Action creators
 │   ├── core/
-│   │   ├── sections.js                # IntersectionObserver 懒加载 + 脏标记重绘
-│   │   ├── hud.js                     # 常驻 HUD 筛选芯片、逐日播放进度条与快捷键
-│   │   └── effects.js                 # 封面粒子连线、KPI 数字滚动、顶部滚动进度条
+│   │   ├── sections.js          # IntersectionObserver 懒加载 + 脏标记重绘
+│   │   ├── hud.js               # 常驻 HUD 筛选芯片、逐日播放进度条与快捷键
+│   │   └── effects.js           # 封面粒子网络、数字滚动、顶部滚动进度条
 │   ├── views/
-│   │   ├── map3dView.js               # 01 3D 地形浮雕地图（选中隆起居中聚焦 + 侧栏情报卡）
-│   │   ├── trendView.js               # 02 时序演进（日增/7日均线/累计/CFR + Top6 堆叠）
-│   │   ├── policyView.js              # 03 5 泳道政策时间轴 + 前后 7 日效果对比卡
-│   │   ├── factorsView.js             # 04 6×6 Pearson 相关矩阵 + 点击联动散点回归
-│   │   ├── sunburstView.js            # 05 国家→省→卫生区三级旭日图
-│   │   ├── rankingView.js             # 05 2×3 态势 KPI + Top15 CFR 排行
-│   │   └── borderView.js              # 06 7 个跨境口岸涟漪 + 外溢飞线 + 乌干达曲线
+│   │   ├── map3dView.js         # 01 3D 地形浮雕地图（选中隆起居中 + 点击空白复位 + 侧栏情报卡）
+│   │   ├── trendView.js         # 02 时序演进（日增/MA7/累计/CFR + Top6 堆叠面积）
+│   │   ├── policyView.js        # 03 5 泳道政策时间轴 + 前后 7 日效果对比卡
+│   │   ├── factorsView.js       # 04 6×6 Pearson 相关矩阵 + 点击联动散点回归
+│   │   ├── sunburstView.js      # 05 国家→省→卫生区三级旭日图
+│   │   ├── rankingView.js       # 05 2×3 态势 KPI + Top15 CFR 排行
+│   │   └── borderView.js        # 06 7 个跨境口岸涟漪 + 外溢飞线 + 乌干达曲线
 │   └── utils/
-│       ├── dataLoader.js              # 并行数据加载 + 记忆化筛选/汇总
-│       ├── analytics.js               # MA7 / 累计 / 政策影响 / OLS 回归 / Pearson / 层级
-│       └── colors.js                  # 深色主题 Token 与公共格式化工具
-├── data/                              # 病例、人口医疗、政策、口岸、GeoJSON（CC BY 4.0）
-├── scripts/                           # Python 离线数据抓取与预处理脚本
-├── tests/                             # Node.js 原生 node:test（15 suites / 21 tests）
-│   ├── helpers.js                     # 共享数据加载与 Mock DOM/ECharts 夹具
-│   ├── unit.test.js                   # Store / DataLoader / Analytics 纯函数测试
-│   ├── data.test.js                   # 全量数据完整性与跨文件一致性测试
-│   └── views.test.js                  # 全部视图契约、联动与懒加载脏标记测试
-└── docs/
-    ├── 重构与改良报告.md               # 3D 叙事式整屏重构报告
-    ├── 系统文档.md / .pdf
-    ├── 中期文档.md / .pdf
-    └── 分工说明.md
+│       ├── dataLoader.js        # Promise.all 并行加载 + 记忆化筛选/汇总
+│       ├── analytics.js         # dailySeries / MA7 / cumulative / policyImpact / OLS / pearsonR / hierarchy
+│       └── colors.js            # 深色主题 Token、对数色阶与格式化工具
+├── data/                        # 病例、人口医疗、政策、口岸、GeoJSON（CC BY 4.0）
+├── scripts/                     # Python 离线数据抓取、SEIR 外推与构建脚本
+├── tests/                       # Node.js 原生 node:test（15 suites / 21 tests）
+│   ├── helpers.js               # 共享数据夹具与 Mock DOM/ECharts
+│   ├── unit.test.js             # Store / DataLoader / Analytics 纯函数单测
+│   ├── data.test.js             # 全量数据完整性与跨文件一致性校验
+│   └── views.test.js            # 全部视图契约、点击联动与懒加载脏标记测试
+└── docs/                        # 系统文档、重构报告、中期文档、分工说明
 ```
 
 ---
@@ -119,40 +102,13 @@ EbolaViz2026/
 ## 命令速查
 
 ```bash
-# 开发服务器（任选其一）
+# 启动本地开发服务器
 python3 -m http.server 8080 -b localhost
-npx serve . -p 8080                     # 备选：自动 CORS + SPA fallback
 
-# 数据处理（需 conda activate EBOLAVIZ）
-python3 scripts/build_real_data.py      # CSV → JSON
-python3 scripts/extrapolate_cases.py    # 时间序列外推
+# 运行全部自动化测试（Node.js 18+ 原生测试运行器，零依赖）
+node --test tests/*.test.js
 
-# 测试（共 5 套，949 断言）
-node tests/unit.test.js               # 95 — 纯逻辑：Store + Actions + Colors + DataLoader + stateKeysEqual
-node tests/data.test.js               # 674 — 数据完整性 + 政策事件校验
-node tests/option.test.js             # 78 — 视图合约
-node tests/coordination.test.js       # 33 — 联动事件链
-node tests/smoke.test.js              # 5 — 冒烟
-
-# 推送
-git push origin main
+# 从 CSV 重新构建分析用 JSON 并校验交叉一致性
+conda activate EBOLAVIZ
+python3 scripts/build_real_data.py
 ```
-
----
-
-## ⌨ 快捷键
-
-| 键 | 功能 |
-|----|------|
-| `Space` | 播放/暂停时间动画 |
-| `R` | 重置所有筛选 |
-
----
-
-## 📄 许可
-
-代码: MIT | 数据: CC BY 4.0（WHO AFRO / WorldPop / healthsites.io / FAO LCCS / geoBoundaries / ReliefWeb）
-
-## 🤖 AI 使用声明
-
-开发使用了 Claude (Anthropic) 辅助架构设计、ECharts 配置调试、数据管线重构；GitHub Copilot 辅助前端代码补全。详见 [docs/系统文档.md §第四章](docs/系统文档.md#第四章-ai-使用声明)。

@@ -343,8 +343,28 @@ export function initMap3D(dom, store, data) {
     };
   }
 
+  let _justClickedRegion = false;
+  let _downPos = null;
+  let _wasDragging = false;
+
+  const onDomMouseDown = (e) => { _downPos = [e.clientX, e.clientY]; _wasDragging = false; };
+  const onDomMouseMove = (e) => {
+    if (_downPos && Math.hypot(e.clientX - _downPos[0], e.clientY - _downPos[1]) > 6) _wasDragging = true;
+  };
+  const onDomClick = () => {
+    if (_justClickedRegion) { _justClickedRegion = false; return; }
+    if (_wasDragging) { _wasDragging = false; return; }
+    if (store.getState().selectedRegions.length > 0) {
+      store.dispatch(setSelectedRegions([]));
+    }
+  };
+  dom.addEventListener?.('mousedown', onDomMouseDown);
+  dom.addEventListener?.('mousemove', onDomMouseMove);
+  dom.addEventListener?.('click', onDomClick);
+
   chart.on('click', params => {
     if (params.componentType === 'series' && params.name) {
+      _justClickedRegion = true;
       toggleProvince(params.name);
     }
   });
@@ -387,6 +407,9 @@ export function initMap3D(dom, store, data) {
       unlockBtn?.removeEventListener?.('click', onToggleUnlock);
       provListEl?.removeEventListener?.('click', onProvClick);
       infoEl?.removeEventListener?.('click', onInfoClick);
+      dom.removeEventListener?.('mousedown', onDomMouseDown);
+      dom.removeEventListener?.('mousemove', onDomMouseMove);
+      dom.removeEventListener?.('click', onDomClick);
       chart.dispose();
     },
   };

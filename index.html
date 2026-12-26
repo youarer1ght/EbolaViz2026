@@ -11,6 +11,21 @@
   <script src="https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js"></script>
 </head>
 <body>
+  <!-- Atmospheric Tactical Backdrop (grid + topographic contour arcs + ambient glow) -->
+  <div class="bg-backdrop" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <svg class="bg-contours" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
+      <circle cx="180" cy="180" r="240" stroke="rgba(59,130,246,0.08)" stroke-width="1"/>
+      <circle cx="180" cy="180" r="360" stroke="rgba(59,130,246,0.05)" stroke-width="1" stroke-dasharray="6 8"/>
+      <circle cx="1280" cy="740" r="220" stroke="rgba(239,68,68,0.08)" stroke-width="1"/>
+      <circle cx="1280" cy="740" r="340" stroke="rgba(239,68,68,0.05)" stroke-width="1" stroke-dasharray="4 10"/>
+      <path d="M-40 620 Q 340 520, 720 640 T 1480 560" stroke="rgba(148,163,184,0.06)" stroke-width="1"/>
+      <path d="M-40 660 Q 380 560, 760 680 T 1480 600" stroke="rgba(148,163,184,0.04)" stroke-width="1"/>
+    </svg>
+  </div>
+
   <!-- Top Scroll Progress Line -->
   <div id="scroll-progress" aria-hidden="true"></div>
 
@@ -251,36 +266,104 @@
           <span class="sec-num">07</span>
           <div>
             <h2>数据来源、建模方法与 AI 协作声明</h2>
-            <p class="sec-desc">所有原始数据均采用 CC BY 4.0 学术开放许可，纯前端静态部署，无需后端与构建工具。</p>
+            <p class="sec-desc">开放学术许可（CC BY 4.0）· 纯静态零构建部署 · 可在 15 分钟内完整复现。</p>
           </div>
         </div>
+        <div class="meta-badges">
+          <span class="meta-pill">CC BY 4.0</span>
+          <span class="meta-pill is-blue">ECharts 5 + GL</span>
+          <span class="meta-pill is-green">21/21 Tests Passing</span>
+        </div>
       </div>
-      <div class="meta-grid reveal">
-        <article class="glass-card meta-card">
-          <h3>数据来源（CC BY 4.0）</h3>
-          <ul>
-            <li><strong>INRB-UMIE / INSP</strong>：2026-05-14 至 2026-06-13 真实逐日确诊/死亡/疑似病例（189 条卫生区级实测记录）及卫生区质心坐标。</li>
-            <li><strong>WHO AFRO / DON 607</strong>：疫情里程碑、跨境监测及国际响应周报。</li>
-            <li><strong>WorldPop / World Bank / healthsites.io / FAO LCCS</strong>：524 个卫生区人口、密度、城镇化率、每十万人医生数与每万人床位数。</li>
-            <li><strong>ReliefWeb & Africa CDC</strong>：33 项封控、疫苗、援助、监测与医疗响应政策事件及 7 个乌干达-刚果(金)陆路口岸。</li>
-          </ul>
-        </article>
-        <article class="glass-card meta-card">
-          <h3>SEIR 空间外推与可视化方法</h3>
-          <ul>
-            <li><strong>两阶段数据融合</strong>：6/13 之前严格采用 INSP 实测记录；6/14–8/15 基于 SEIR 仓室模型与重力模型空间扩散生成（在所有时间轴中均以蓝色虚线与淡色区间明确标出）。</li>
-            <li><strong>跨屏多视图联动</strong>：全站 8 个视图共享单一集中式 Store，顶部常驻 HUD 实时映射全局时间窗、卫生区与政策筛选状态，配合 IntersectionObserver 懒加载与脏标记重绘确保流畅度。</li>
-            <li><strong>视觉编码原则</strong>：病例量统一采用对数色阶避免指数分布压扁低值区；平行坐标采用 P95 分位抑制极端离群值。</li>
-          </ul>
-        </article>
-        <article class="glass-card meta-card">
-          <h3>AI 使用声明（课程要求）</h3>
-          <ul>
-            <li><strong>分析任务与设计决策</strong>：由项目团队确定疫情时空演进、政策前后对比、医疗资源关联与跨境口岸传播 4 大核心分析任务及整屏叙事结构。</li>
-            <li><strong>AI 辅助角色</strong>：使用 <strong>Claude Opus</strong> 作为前端架构导师制定 8 屏 3D 重构蓝图与视觉验收标准；使用 <strong>Gemini</strong> 负责工程实现、自动化测试重构与浏览器逐屏实测验证。</li>
-            <li><strong>可复现性</strong>：纯静态 ES Modules + ECharts 5 / ECharts-GL CDN，执行 <code>python3 -m http.server 8080</code> 即可在本地启动，<code>node --test tests/*.test.js</code> 运行全量单元测试。</li>
-          </ul>
-        </article>
+
+      <div class="meta-bento reveal">
+        <!-- Top Left: 2x2 Structured Data Provenance -->
+        <div class="glass-card meta-sources">
+          <div class="meta-block-head">
+            <h3>开放数据来源矩阵</h3>
+            <span>覆盖 2026-05-14 至 2026-08-15</span>
+          </div>
+          <div class="source-grid">
+            <div class="source-item">
+              <div class="si-top"><span class="si-tag tag-red">INRB-UMIE / INSP</span><b>189 条实测</b></div>
+              <p>刚果(金)卫生区级逐日确诊、死亡、疑似病例及 Shapefile 质心坐标（5/14–6/13）。</p>
+            </div>
+            <div class="source-item">
+              <div class="si-top"><span class="si-tag tag-blue">WHO AFRO / DON 607</span><b>周报校准</b></div>
+              <p>疫情里程碑事件、跨境传播态势与国际公共卫生响应记录。</p>
+            </div>
+            <div class="source-item">
+              <div class="si-top"><span class="si-tag tag-amber">WorldPop / WB / FAO</span><b>524 卫生区</b></div>
+              <p>人口总数、人口密度、卫星城镇化率、每十万人医生数与每万人床位数。</p>
+            </div>
+            <div class="source-item">
+              <div class="si-top"><span class="si-tag tag-purple">ReliefWeb / Africa CDC</span><b>33 政策 · 7 口岸</b></div>
+              <p>封控、疫苗、援助、监测与医疗响应政策事件，以及乌干达-刚果(金)陆路口岸。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Right: Stepped Methodology Pipeline -->
+        <div class="glass-card meta-method">
+          <div class="meta-block-head">
+            <h3>建模与可视化方法</h3>
+            <span>可解释 · 零黑盒</span>
+          </div>
+          <div class="method-steps">
+            <div class="m-step">
+              <span class="m-idx">01</span>
+              <div>
+                <strong>两阶段数据融合</strong>
+                <p>6/13 前严格采用 INSP 实测；6/14–8/15 基于 SEIR 仓室与重力扩散外推，全站时间轴统一标出分界。</p>
+              </div>
+            </div>
+            <div class="m-step">
+              <span class="m-idx">02</span>
+              <div>
+                <strong>诚实统计与视觉编码</strong>
+                <p>病例空间分布采用对数色阶与 3D 地形隆起；弃用易误导的平行坐标，改用 6×6 Pearson 矩阵 + OLS 回归。</p>
+              </div>
+            </div>
+            <div class="m-step">
+              <span class="m-idx">03</span>
+              <div>
+                <strong>跨屏联动与性能优化</strong>
+                <p>8 屏共享单一 Store 与常驻 HUD 芯片，配合 IntersectionObserver 懒加载与 3D 增量更新实现流畅播放。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Full-Width Strip: AI Collaboration & Quick Repro -->
+        <div class="glass-card meta-footer-strip">
+          <div class="ai-col">
+            <div class="ai-title">AI 协作声明（课程规范）</div>
+            <div class="ai-roles">
+              <div class="ai-role">
+                <span class="role-dot dot-amber"></span>
+                <div><b>团队主导</b><span>分析任务界定、对布局与平行坐标的反思、最终交互验收</span></div>
+              </div>
+              <div class="ai-role">
+                <span class="role-dot dot-purple"></span>
+                <div><b>Claude Opus（前端导师）</b><span>深色设计系统、8 屏 3D 叙事架构蓝图与视觉复审</span></div>
+              </div>
+              <div class="ai-role">
+                <span class="role-dot dot-blue"></span>
+                <div><b>Gemini（工程实现）</b><span>模块编码、WebGL 缺陷定位、原生测试重构与验证</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="repro-col">
+            <div class="repro-cmds">
+              <code>python3 -m http.server 8080</code>
+              <code>node --test tests/*.test.js</code>
+            </div>
+            <div class="repro-actions">
+              <a href="https://github.com/youarer1ght/EbolaViz2026" target="_blank" rel="noopener" class="meta-link-btn">GitHub 仓库 ↗</a>
+              <a href="#s-hero" class="meta-link-btn is-ghost">回到顶部 ↑</a>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>

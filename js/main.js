@@ -57,6 +57,7 @@ async function main() {
   });
 
   initHud(store, data, fullTimeRange, manager.sectionIds);
+  globalThis.lucide?.createIcons?.();
 }
 
 document.addEventListener('DOMContentLoaded', main);

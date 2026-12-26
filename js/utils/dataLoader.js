@@ -20,7 +20,7 @@ export async function loadAllData() {
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         return [key, await resp.json()];
       } catch (e) {
-        console.warn(`⚠ ${key} unavailable: ${e.message}`);
+        console.warn(`[dataLoader] ${key} unavailable: ${e.message}`);
         return [key, null];
       }
     })

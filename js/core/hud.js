@@ -92,18 +92,19 @@ export function initHud(store, data, fullTimeRange, sectionIds) {
       const timeTrimmed = state.timeRange &&
         (state.timeRange[0] !== fullTimeRange[0] || state.timeRange[1] !== fullTimeRange[1]);
       if (timeTrimmed) {
-        chips.push(`<span class="filter-chip">时间窗 ${state.timeRange[0].slice(5)}~${state.timeRange[1].slice(5)} <button class="chip-x" data-clear="time" title="清除时间筛选">✕</button></span>`);
+        chips.push(`<span class="filter-chip">时间窗 ${state.timeRange[0].slice(5)}~${state.timeRange[1].slice(5)} <button class="chip-x" data-clear="time" title="清除时间筛选"><i data-lucide="x" class="ico-xs"></i></button></span>`);
       }
       if (state.selectedRegions.length > 0) {
         const label = state.selectedRegions.length <= 2
           ? state.selectedRegions.join('、')
           : `已选 ${state.selectedRegions.length} 个卫生区`;
-        chips.push(`<span class="filter-chip is-warn">${label} <button class="chip-x" data-clear="regions" title="清除区域筛选">✕</button></span>`);
+        chips.push(`<span class="filter-chip is-warn">${label} <button class="chip-x" data-clear="regions" title="清除区域筛选"><i data-lucide="x" class="ico-xs"></i></button></span>`);
       }
       if (state.selectedPolicyIds.length > 0) {
-        chips.push(`<span class="filter-chip is-policy">对照政策 ${state.selectedPolicyIds.length} 项 <button class="chip-x" data-clear="policy" title="清除政策标注">✕</button></span>`);
+        chips.push(`<span class="filter-chip is-policy">对照政策 ${state.selectedPolicyIds.length} 项 <button class="chip-x" data-clear="policy" title="清除政策标注"><i data-lucide="x" class="ico-xs"></i></button></span>`);
       }
       filtersEl.innerHTML = chips.join('');
+      if (chips.length > 0) globalThis.lucide?.createIcons?.();
     }
   }
 

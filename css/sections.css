@@ -253,7 +253,7 @@
 .sel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .sel-tag { font-size: 0.72rem; color: #93c5fd; font-variant-numeric: tabular-nums; }
 .sel-title { font-size: 1.06rem; font-weight: 700; color: var(--text-strong); margin-top: 2px; }
-.sel-clear { background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; border-radius: 5px; width: 24px; height: 24px; cursor: pointer; font-size: 0.74rem; }
+.sel-clear { display: inline-flex; align-items: center; justify-content: center; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; border-radius: 5px; width: 24px; height: 24px; cursor: pointer; }
 .sel-clear:hover { background: rgba(239, 68, 68, 0.3); }
 
 .sel-metrics {
@@ -729,6 +729,9 @@
 }
 
 .meta-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   text-decoration: none;
   font-size: 0.76rem;
   font-weight: 600;

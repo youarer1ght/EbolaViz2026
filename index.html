@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="css/effects.css">
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 </head>
 <body>
   <!-- Atmospheric Tactical Backdrop (grid + topographic contour arcs + ambient glow) -->
@@ -48,9 +49,9 @@
         <span id="current-date">05-14 ~ 08-15</span>
       </div>
       <div class="btn-group">
-        <button id="btn-play" class="ctrl-btn ctrl-primary" title="逐日演进播放 (Space)">▶ 播放</button>
-        <button id="btn-pause" class="ctrl-btn" disabled title="暂停播放 (Space)">⏸</button>
-        <button id="btn-reset" class="ctrl-btn" title="重置所有筛选与视角 (R)">↺ 重置</button>
+        <button id="btn-play" class="ctrl-btn ctrl-primary" title="逐日演进播放 (Space)"><i data-lucide="play" class="ico"></i><span>播放</span></button>
+        <button id="btn-pause" class="ctrl-btn" disabled title="暂停播放 (Space)"><i data-lucide="pause" class="ico"></i></button>
+        <button id="btn-reset" class="ctrl-btn" title="重置所有筛选与视角 (R)"><i data-lucide="rotate-ccw" class="ico"></i><span>重置</span></button>
       </div>
     </div>
   </header>
@@ -95,7 +96,7 @@
         </div>
         <a href="#s-map" class="scroll-cue">
           <span>向下滑动进入 3D 空间态势</span>
-          <span class="scroll-arrow">↓</span>
+          <i data-lucide="chevron-down" class="ico scroll-arrow"></i>
         </a>
       </div>
     </section>
@@ -111,7 +112,7 @@
           </div>
         </div>
         <div class="sec-actions">
-          <button id="btn-map-unlock" class="pill-toggle" type="button" title="解锁后可用滚轮缩放、拖拽旋转 3D 地图">🔒 滚轮已锁（翻页优先）</button>
+          <button id="btn-map-unlock" class="pill-toggle" type="button" title="解锁后可用滚轮缩放、拖拽旋转 3D 地图"><i data-lucide="lock" class="ico"></i><span>滚轮已锁（翻页优先）</span></button>
         </div>
       </div>
       <div class="map3d-layout reveal">
@@ -363,8 +364,8 @@
               <code>node --test tests/*.test.js</code>
             </div>
             <div class="repro-actions">
-              <a href="https://github.com/youarer1ght/EbolaViz2026" target="_blank" rel="noopener" class="meta-link-btn">GitHub 仓库 ↗</a>
-              <a href="#s-hero" class="meta-link-btn is-ghost">回到顶部 ↑</a>
+              <a href="https://github.com/youarer1ght/EbolaViz2026" target="_blank" rel="noopener" class="meta-link-btn"><i data-lucide="github" class="ico"></i><span>GitHub 仓库</span><i data-lucide="arrow-up-right" class="ico-xs"></i></a>
+              <a href="#s-hero" class="meta-link-btn is-ghost"><i data-lucide="arrow-up" class="ico"></i><span>回到顶部</span></a>
             </div>
           </div>
         </div>

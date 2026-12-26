@@ -218,12 +218,28 @@ body {
   color: #e9d5ff;
 }
 
+.ico {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+  flex-shrink: 0;
+}
+
+.ico-xs {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.2;
+  flex-shrink: 0;
+}
+
 .chip-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: none;
   border: none;
   color: inherit;
   cursor: pointer;
-  font-size: 0.76rem;
   opacity: 0.75;
   padding: 0 2px;
 }
@@ -285,6 +301,10 @@ body {
 .btn-group { display: inline-flex; gap: 6px; }
 
 .ctrl-btn, .pill-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   padding: 5px 11px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);

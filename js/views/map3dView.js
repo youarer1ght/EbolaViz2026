@@ -85,8 +85,11 @@ export function initMap3D(dom, store, data) {
 
   function applyControlMode() {
     if (unlockBtn) {
-      unlockBtn.textContent = unlocked ? '🔓 自由探索中（点击锁定）' : '🔒 滚轮已锁（翻页优先）';
+      unlockBtn.innerHTML = unlocked
+        ? '<i data-lucide="unlock" class="ico"></i><span>自由探索中（点击锁定）</span>'
+        : '<i data-lucide="lock" class="ico"></i><span>滚轮已锁（翻页优先）</span>';
       unlockBtn.classList?.toggle('is-unlocked', unlocked);
+      globalThis.lucide?.createIcons?.();
     }
     if (!initialized) return;
     try {
@@ -167,7 +170,7 @@ export function initMap3D(dom, store, data) {
               <div class="sel-tag">已突出聚焦 · ${timeLabel}</div>
               <div class="sel-title">${focusProv}${selectedProvs.size > 1 ? ` 等 ${selectedProvs.size} 省` : ''}</div>
             </div>
-            <button type="button" class="sel-clear" data-clear-sel="1" title="恢复全域视图">✕</button>
+            <button type="button" class="sel-clear" data-clear-sel="1" title="恢复全域视图"><i data-lucide="x" class="ico-xs"></i></button>
           </div>
           <div class="sel-metrics">
             <div><span>确诊</span><b style="color:#f87171;">${formatNumber(c)}</b></div>
@@ -176,6 +179,7 @@ export function initMap3D(dom, store, data) {
             <div><span>疑似</span><b style="color:#38bdf8;">${formatNumber(s)}</b></div>
           </div>
           ${topPills ? `<div class="sel-zones-lbl">省内高发卫生区（点击单选）</div><div class="sel-zones">${topPills}</div>` : ''}`;
+        globalThis.lucide?.createIcons?.();
       } else {
         const allProvs = Object.values(provSummary).filter(p => p.totalConfirmed > 0);
         const totalC = allProvs.reduce((a, p) => a + p.totalConfirmed, 0);

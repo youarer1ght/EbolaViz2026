@@ -1,52 +1,75 @@
-/** Color scheme constants (per spec §6). */
+/**
+ * Shared Dark CDC Theme Tokens, Color Palettes & Chart Helpers.
+ */
 
-// Heatmap: yellow-orange-red 5-level gradient
-export const HEATMAP = ['#ffffb2','#fecc5c','#fd8d3c','#e31a1c','#800026'];
-
-// Tableau 10 palette for multi-region lines
-export const TABLEAU = [
-  '#4e79a7','#f28e2b','#e15759','#76b7b2','#59a14f',
-  '#edc948','#b07aa1','#ff9da7','#9c755f','#bab0ac',
+export const CHOROPLETH_SCALE = [
+  '#243652', '#47435c', '#7c3f36', '#b54524', '#d9481e', '#ef3030', '#ff1f4b',
 ];
 
-// Policy type colors
-export const POLICY = {
-  lockdown:        '#d32f2f',
-  vaccination:     '#2e7d32',
-  aid:             '#1565c0',
-  surveillance:    '#f57c00',
-  health_response: '#7b1fa2',
+export const TABLEAU = [
+  '#38bdf8', '#fb923c', '#f43f5e', '#2dd4bf', '#4ade80',
+  '#facc15', '#c084fc', '#fb7185', '#a78bfa', '#94a3b8',
+];
+
+export const POLICY_META = {
+  lockdown:        { label: '封控措施', lane: 4, color: '#d32f2f' },
+  vaccination:     { label: '疫苗接种', lane: 3, color: '#22c55e' },
+  aid:             { label: '国际援助', lane: 2, color: '#38bdf8' },
+  surveillance:    { label: '跨境监测', lane: 1, color: '#f59e0b' },
+  health_response: { label: '医疗响应', lane: 0, color: '#a855f7' },
 };
 
-// Background
-export const BG = '#f5f7fa';
+export const POLICY = Object.fromEntries(
+  Object.entries(POLICY_META).map(([k, v]) => [k, v.color])
+);
 
-// Region color cache
+export const REAL_DATA_CUTOFF = '2026-06-13';
+
+export const THEME = {
+  subBg:         '#1a2438',
+  border:        '#233047',
+  borderStrong:  '#354768',
+  textStrong:    '#f1f5fb',
+  textPrimary:   '#cbd5e1',
+  textSecondary: '#8b9bb4',
+  splitLine:     'rgba(148, 163, 184, 0.12)',
+  axisLine:      '#334155',
+  tooltipBg:     'rgba(15, 23, 42, 0.96)',
+  tooltipBorder: '#3b4d6b',
+  accent:        '#3b82f6',
+  selection:     '#f59e0b',
+};
+
+export const TOOLTIP_BASE = {
+  confine: true,
+  backgroundColor: THEME.tooltipBg,
+  borderColor: THEME.tooltipBorder,
+  textStyle: { color: THEME.textPrimary, fontSize: 11 },
+};
+
+const _numFmt = new Intl.NumberFormat('zh-CN');
+export function formatNumber(n) {
+  return n == null || Number.isNaN(n) ? '0' : _numFmt.format(Math.round(n));
+}
+
+export function formatMonthDay(val) {
+  const d = new Date(val);
+  return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function areaGradient(topColor, bottomColor) {
+  return {
+    type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+    colorStops: [{ offset: 0, color: topColor }, { offset: 1, color: bottomColor }],
+  };
+}
+
 const regionColorMap = {};
 let colorIdx = 0;
 
 export function getRegionColor(region) {
   if (!regionColorMap[region]) {
-    regionColorMap[region] = TABLEAU[colorIdx % TABLEAU.length];
-    colorIdx++;
+    regionColorMap[region] = TABLEAU[colorIdx++ % TABLEAU.length];
   }
   return regionColorMap[region];
-}
-
-/** Interpolate heatmap color by value in [0, 1]. */
-export function heatmapColor(value) {
-  const colors = HEATMAP;
-  if (value <= 0) return colors[0];
-  if (value >= 1) return colors[colors.length - 1];
-  const idx = value * (colors.length - 1);
-  const lo = Math.floor(idx), hi = Math.ceil(idx);
-  const t = idx - lo;
-  return lerpHex(colors[lo], colors[hi], t);
-}
-
-function lerpHex(c1, c2, t) {
-  const p = s => [parseInt(s.slice(1,3),16), parseInt(s.slice(3,5),16), parseInt(s.slice(5,7),16)];
-  const [r1,g1,b1] = p(c1), [r2,g2,b2] = p(c2);
-  const r = Math.round(r1+(r2-r1)*t), g = Math.round(g1+(g2-g1)*t), b = Math.round(b1+(b2-b1)*t);
-  return `rgb(${r},${g},${b})`;
 }

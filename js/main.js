@@ -1,141 +1,62 @@
 /**
- * Application Entry Point
- * 1. Load all data
- * 2. Initialize Store
- * 3. Initialize all 5 views
- * 4. Wire up playback controls
- *
- * Choropleth mode is default (GeoJSON loaded from data/geo/outbreak_region.geojson).
+ * EbolaViz 2026 — 8-Screen 3D Narrative Workbench Entry Point.
  */
 import { createStore, reducer, getInitialState } from './store.js';
-import {
-  setAnimatingDate, setIsPlaying, resetAll,
-} from './actions.js';
 import { loadAllData, getTimeRange } from './utils/dataLoader.js';
-import { initHeatmap }  from './views/heatmapView.js';
-import { initTimeline } from './views/timelineView.js';
-import { initParallel } from './views/parallelView.js';
+import { initParticles, countUp, initProgressBar } from './core/effects.js';
+import { initHud } from './core/hud.js';
+import { createSectionManager } from './core/sections.js';
+
+import { initMap3D }    from './views/map3dView.js';
+import { initTrend }    from './views/trendView.js';
 import { initPolicy }   from './views/policyView.js';
-import { initDetail }   from './views/detailView.js';
+import { initFactors }  from './views/factorsView.js';
+import { initSunburst } from './views/sunburstView.js';
+import { initRanking }  from './views/rankingView.js';
+import { initBorder }   from './views/borderView.js';
 
 async function main() {
-  console.log('🦠 EbolaViz2026 — 疫情时空可视化分析系统');
-  console.log('   数据: 5/14–5/28 INSP 真实数据 (159条) + 5/29–8/15 SEIR模型外推');
-
-  // ── 1. Load data ──
-  console.log('📦 Loading data...');
   const data = await loadAllData();
   const fullTimeRange = getTimeRange(data.cases);
-  console.log(`   Time range: ${fullTimeRange[0]} ~ ${fullTimeRange[1]}`);
-  console.log(`   Case records: ${data.cases?.length || 0}`);
-  console.log(`   Regions: ${data.demographics?.length || 0}`);
-  console.log(`   Policy events: ${data.policies?.length || 0}`);
-
-  // Update data source label
-  const srcEl = document.getElementById('data-source');
-  if (srcEl) srcEl.textContent = `数据: 5/14–5/28 WHO INSP 真实数据 + 5/29–8/15 SEIR 模型外推`;
-
-  // ── 2. Create Store ──
   const store = createStore(reducer, getInitialState(fullTimeRange));
-
-  // Export to window for debugging (remove in production)
   window.__store = store;
   window.__data = data;
 
-  // ── 3. Initialize views ──
-  console.log('🎨 Initializing views...');
-  const views = {
-    heatmap:  initHeatmap( document.getElementById('chart-heatmap'),  store, data),
-    timeline: initTimeline(document.getElementById('chart-timeline'), store, data),
-    parallel: initParallel(document.getElementById('chart-parallel'), store, data),
-    policy:   initPolicy(  document.getElementById('chart-policy'),   store, data),
-    detail:   initDetail(  document.getElementById('chart-detail'),   store, data),
-  };
-  console.log('   ✓ All 5 views initialized');
-
-  // ── 4. Playback controls ──
-  let animTimer = null;
-  const btnPlay  = document.getElementById('btn-play');
-  const btnPause = document.getElementById('btn-pause');
-  const btnReset = document.getElementById('btn-reset');
-  const dateDisplay = document.getElementById('current-date');
-
-  function getUniqueDates() {
-    if (!data.cases) return [];
-    return [...new Set(data.cases.map(c => c.date))].sort();
+  // Populate animated Cover KPIs
+  let confirmed = 0, deaths = 0;
+  const activeZones = new Set();
+  for (const c of (data.cases || [])) {
+    confirmed += c.new_cases || 0;
+    deaths += c.new_deaths || 0;
+    if ((c.new_cases || 0) > 0) activeZones.add(c.region);
   }
+  const cfr = confirmed > 0 ? (deaths / confirmed * 100) : 0;
 
-  function stopAnimation() {
-    if (animTimer) { clearInterval(animTimer); animTimer = null; }
-  }
+  countUp(document.querySelector('[data-count-key="confirmed"]'), confirmed);
+  countUp(document.querySelector('[data-count-key="deaths"]'), deaths);
+  countUp(document.querySelector('[data-count-key="cfr"]'), cfr, { suffix: '%', decimals: 1 });
+  countUp(document.querySelector('[data-count-key="zones"]'), activeZones.size);
+  countUp(document.querySelector('[data-count-key="policies"]'), (data.policies || []).length);
 
-  btnPlay.addEventListener('click', () => {
-    store.dispatch(setIsPlaying(true));
-    const dates = getUniqueDates();
-    let idx = 0;
-    const currentDate = store.getState().animatingDate;
-    if (currentDate) {
-      const found = dates.indexOf(currentDate);
-      idx = found >= 0 ? found : 0;
-    }
+  // Effects
+  const particles = initParticles(document.getElementById('hero-particles'));
+  initProgressBar(document.getElementById('scroll-progress'));
 
-    stopAnimation();
-    animTimer = setInterval(() => {
-      if (idx >= dates.length) {
-        stopAnimation();
-        store.dispatch(setIsPlaying(false));
-        return;
-      }
-      store.dispatch(setAnimatingDate(dates[idx]));
-      idx++;
-    }, 800); // 800ms per date — adjust for demo speed
+  // Lazy-initialized 8-view registry
+  const registry = [
+    { section: 's-map',       views: [{ domId: 'chart-map3d',      init: initMap3D }] },
+    { section: 's-trend',     views: [{ domId: 'chart-trend',      init: initTrend }] },
+    { section: 's-policy',    views: [{ domId: 'chart-policy',     init: initPolicy }] },
+    { section: 's-factors',   views: [{ domId: 'chart-corr',       init: initFactors }] },
+    { section: 's-structure', views: [{ domId: 'chart-sunburst',   init: initSunburst }, { domId: 'chart-ranking', init: initRanking }] },
+    { section: 's-border',    views: [{ domId: 'chart-border-map', init: initBorder }] },
+  ];
+
+  const manager = createSectionManager(store, data, registry, {
+    onHeroToggle: (isHero) => (isHero ? particles.resume() : particles.pause()),
   });
 
-  btnPause.addEventListener('click', () => {
-    stopAnimation();
-    store.dispatch(setIsPlaying(false));
-  });
-
-  btnReset.addEventListener('click', () => {
-    stopAnimation();
-    store.dispatch(resetAll(fullTimeRange));
-  });
-
-  // Update button states
-  store.subscribe(state => {
-    if (btnPlay)  btnPlay.disabled  = state.isPlaying;
-    if (btnPause) btnPause.disabled = !state.isPlaying;
-    if (dateDisplay) {
-      dateDisplay.textContent = state.animatingDate
-        ? `📍 当前: ${state.animatingDate}`
-        : (state.isPlaying ? '▶ 播放中...' : '');
-    }
-  });
-
-  // ── 5. Global resize handler ──
-  window.addEventListener('resize', () => {
-    for (const v of Object.values(views)) {
-      if (v.resize) v.resize();
-    }
-  });
-
-  // ── 6. Keyboard shortcuts ──
-  window.addEventListener('keydown', e => {
-    switch (e.key) {
-      case ' ': // Space = toggle play/pause
-        e.preventDefault();
-        if (store.getState().isPlaying) btnPause.click();
-        else btnPlay.click();
-        break;
-      case 'r': case 'R': // R = reset
-        if (!e.ctrlKey && !e.metaKey) btnReset.click();
-        break;
-    }
-  });
-
-  console.log('✅ EbolaViz2026 ready.');
-  console.log('   💡 空格键播放/暂停 | R键重置 | dataZoom刷选时间段 | 点击地图区域筛选');
-  console.log('   🔧 调试: window.__store.getState() | window.__data');
+  initHud(store, data, fullTimeRange, manager.sectionIds);
 }
 
 document.addEventListener('DOMContentLoaded', main);

@@ -1,10 +1,5 @@
 /**
- * Minimal observable store — ~80 lines, zero dependencies.
- *
- *   const store = createStore(reducer, initialState);
- *   store.dispatch({ type: 'SET_TIME_RANGE', payload: [...] });
- *   const state = store.getState();
- *   const unsub = store.subscribe((newState) => { ... });
+ * Minimal observable store — zero dependencies.
  */
 export function createStore(reducer, initialState) {
   let state = initialState;
@@ -14,7 +9,7 @@ export function createStore(reducer, initialState) {
 
   function dispatch(action) {
     const nextState = reducer(state, action);
-    if (nextState === state) return; // no change
+    if (nextState === state) return;
     state = nextState;
     for (const fn of listeners) fn(state);
   }
@@ -27,7 +22,6 @@ export function createStore(reducer, initialState) {
   return { getState, dispatch, subscribe };
 }
 
-// ── Action Types ──
 export const A = {
   SET_TIME_RANGE:          'SET_TIME_RANGE',
   SET_ANIMATING_DATE:      'SET_ANIMATING_DATE',
@@ -35,10 +29,10 @@ export const A = {
   SET_SELECTED_REGIONS:    'SET_SELECTED_REGIONS',
   SET_HIGHLIGHTED_REGIONS: 'SET_HIGHLIGHTED_REGIONS',
   SET_SELECTED_POLICY_IDS: 'SET_SELECTED_POLICY_IDS',
+  SET_ACTIVE_SECTION:      'SET_ACTIVE_SECTION',
   RESET_ALL:               'RESET_ALL',
 };
 
-// ── Reducer ──
 export function reducer(state, action) {
   switch (action.type) {
     case A.SET_TIME_RANGE:
@@ -53,8 +47,11 @@ export function reducer(state, action) {
       return { ...state, highlightedRegions: action.payload };
     case A.SET_SELECTED_POLICY_IDS:
       return { ...state, selectedPolicyIds: action.payload };
+    case A.SET_ACTIVE_SECTION:
+      return state.activeSection === action.payload ? state : { ...state, activeSection: action.payload };
     case A.RESET_ALL:
-      return { ...state,
+      return {
+        ...state,
         timeRange: action.payload.timeRange,
         animatingDate: null,
         isPlaying: false,
@@ -63,11 +60,11 @@ export function reducer(state, action) {
         selectedPolicyIds: [],
         _resetId: (state._resetId || 0) + 1,
       };
-    default: return state;
+    default:
+      return state;
   }
 }
 
-// ── Initial State ──
 export function getInitialState(fullTimeRange) {
   return {
     timeRange: fullTimeRange,
@@ -76,6 +73,7 @@ export function getInitialState(fullTimeRange) {
     selectedRegions: [],
     highlightedRegions: [],
     selectedPolicyIds: [],
-    _resetId: 0,          // increments on every RESET_ALL (viewport reset signal)
+    activeSection: 's-hero',
+    _resetId: 0,
   };
 }

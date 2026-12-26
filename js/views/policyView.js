@@ -1,176 +1,214 @@
 /**
- * View ④: Policy Timeline — scatter markers on case trend background.
- * Click policy marker → dispatches SET_SELECTED_POLICY_IDS.
+ * View 03: Policy Intervention Swimlane + Before/After 7-Day Impact Cards.
  */
 import { setSelectedPolicyIds } from '../actions.js';
-import { filterCases, stateKeysEqual } from '../utils/dataLoader.js';
-import { POLICY } from '../utils/colors.js';
+import { filterCases, getTimeRange, stateKeysEqual } from '../utils/dataLoader.js';
+import { dailySeries, policyImpact } from '../utils/analytics.js';
+import { POLICY, POLICY_META, THEME, TOOLTIP_BASE, REAL_DATA_CUTOFF, formatNumber, formatMonthDay, areaGradient } from '../utils/colors.js';
+
+const LANE_LABELS = ['医疗响应', '跨境监测', '国际援助', '疫苗接种', '封控措施'];
+const MARK_POSITIONS = ['insideEndTop', 'insideMiddleTop', 'insideStartTop'];
 
 export function initPolicy(dom, store, data) {
   const chart = echarts.init(dom);
+  const impactEl = document.getElementById('policy-impact-grid');
+  const fullTimeRange = getTimeRange(data.cases);
+
+  const onImpactClick = (e) => {
+    const card = e.target?.closest?.('.impact-card');
+    const id = card?.dataset?.pid;
+    if (!id) return;
+    const cur = store.getState().selectedPolicyIds;
+    store.dispatch(setSelectedPolicyIds(cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]));
+  };
+  impactEl?.addEventListener?.('click', onImpactClick);
+
+  function renderImpactCards(state, daily, visiblePolicies) {
+    if (!impactEl || impactEl.innerHTML === undefined) return;
+    const allById = new Map((data.policies || []).map(p => [p.id, p]));
+    const selected = state.selectedPolicyIds.map(id => allById.get(id)).filter(Boolean);
+
+    // Pick selected policies, or top 4 policies within case date range with largest 7-day activity
+    let cards = selected.slice(0, 4);
+    if (cards.length === 0) {
+      cards = visiblePolicies
+        .map(p => ({ p, imp: policyImpact(daily, p.date, 7) }))
+        .filter(x => x.imp.before > 0 || x.imp.after > 0)
+        .sort((a, b) => Math.abs(b.imp.after - b.imp.before) - Math.abs(a.imp.after - a.imp.before))
+        .slice(0, 4)
+        .map(x => x.p);
+      if (cards.length < 4) {
+        for (const p of visiblePolicies) {
+          if (cards.length >= 4) break;
+          if (!cards.includes(p)) cards.push(p);
+        }
+      }
+    }
+
+    impactEl.innerHTML = cards.map(p => {
+      const meta = POLICY_META[p.type] || { label: p.type, color: '#94a3b8' };
+      const imp = policyImpact(daily, p.date, 7);
+      const isDown = imp.changePct <= 0;
+      const sign = imp.changePct > 0 ? '+' : '';
+      const sel = state.selectedPolicyIds.includes(p.id);
+      return `<article class="impact-card${sel ? ' is-selected' : ''}" data-pid="${p.id}" style="border-left-color:${meta.color}">
+        <div class="ic-top">
+          <span class="ic-badge" style="background:${meta.color}">${meta.label}</span>
+          <span>${p.date}</span>
+        </div>
+        <div class="ic-title" title="${p.title}">${p.title}</div>
+        <div class="ic-metrics">
+          <span>前7日 <b>${formatNumber(imp.before)}</b> → 后7日 <b>${formatNumber(imp.after)}</b></span>
+          <span class="ic-delta ${isDown ? 'is-down' : 'is-up'}">${sign}${imp.changePct}%</span>
+        </div>
+      </article>`;
+    }).join('');
+  }
 
   function buildOption(state) {
-    // Filter policies by time range and region
     let policies = data.policies || [];
-    if (state.timeRange && state.timeRange.length === 2) {
+    if (state.timeRange?.length === 2) {
       policies = policies.filter(p => p.date >= state.timeRange[0] && p.date <= state.timeRange[1]);
     }
-    if (state.selectedRegions.length > 0) {
+    if (state.selectedRegions.length) {
       policies = policies.filter(p => state.selectedRegions.includes(p.region));
     }
 
-    // Build daily case totals as background trend line.
-    // Use time-range only (ignore animatingDate + region selection) so the
-    // trend line stays stable and informative during animation playback.
-    const bgState = { ...state, animatingDate: null, selectedRegions: [] };
-    const bgCases = filterCases(data.cases, bgState);
-    const dailyTotals = {};
-    for (const c of bgCases) {
-      dailyTotals[c.date] = (dailyTotals[c.date] || 0) + (c.new_cases || c.suspected_cases || 0);
-    }
-    const caseLine = Object.entries(dailyTotals)
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([date, val]) => [date, val]);
+    const bgCases = filterCases(data.cases, { ...state, animatingDate: null, selectedRegions: [] });
+    const daily = dailySeries(bgCases);
+    const dailyMap = Object.fromEntries(daily.map(d => [d.date, d.confirmed]));
+    const caseLine = daily.map(d => [d.date, d.confirmed]);
 
-    // Policy markers
-    const markerData = policies.map((p, i) => ({
-      name: p.title,
-      value: [p.date, dailyTotals[p.date] || 0, p.id, p.type, p.description, p.source],
-      symbolSize: 16,
-      itemStyle: {
-        color: POLICY[p.type] || '#999',
-        borderColor: state.selectedPolicyIds.includes(p.id) ? '#000' : '#fff',
-        borderWidth: state.selectedPolicyIds.includes(p.id) ? 2 : 0.5,
-      },
-      policyIndex: i,
-    }));
+    renderImpactCards(state, daily, policies);
 
-    // Selected policy vertical lines — use UNFILTERED data.policies so
-    // markLines for selected policies don't silently disappear when time
-    // range or region filter excludes the policy's date/region.
-    const allPolicies = data.policies || [];
-    // Stagger markLine labels by date proximity to avoid overlap:
-    // sort by date, cluster within 2-day windows, cycle top→center→bottom.
-    const sortedIds = [...state.selectedPolicyIds].sort((a, b) => {
-      const pa = allPolicies.find(p => p.id === a);
-      const pb = allPolicies.find(p => p.id === b);
-      return (pa?.date || '').localeCompare(pb?.date || '');
+    const slots = {};
+    const markerData = policies.map((p, i) => {
+      const meta = POLICY_META[p.type] || { label: p.type, lane: 0, color: '#94a3b8' };
+      const k = `${p.date}|${meta.lane}`;
+      const idx = slots[k] || 0;
+      slots[k] = idx + 1;
+      const jitter = idx === 0 ? 0 : (idx % 2 ? 0.16 : -0.16) * Math.ceil(idx / 2);
+      const sel = state.selectedPolicyIds.includes(p.id);
+
+      return {
+        name: p.title,
+        value: [p.date, meta.lane + jitter, p.id, p.type, p.description, p.source, dailyMap[p.date] || 0],
+        symbolSize: sel ? 18 : 13,
+        itemStyle: {
+          color: POLICY[p.type] || meta.color,
+          borderColor: sel ? '#fff' : 'rgba(7,11,20,0.9)',
+          borderWidth: sel ? 2.5 : 1.2,
+        },
+        policyIndex: i,
+      };
     });
 
-    const POSITIONS = ['end', 'middle', 'start'];  // top, center, bottom
-    const posMap = {};
-    let clusterIdx = 0;
-    let prevDate = null;
-    for (const pid of sortedIds) {
-      const p = allPolicies.find(ev => ev.id === pid);
-      const curDate = p?.date || '';
-      if (prevDate && (new Date(curDate) - new Date(prevDate)) / 864e5 > 2) {
-        clusterIdx = 0;
-      }
-      posMap[pid] = POSITIONS[clusterIdx % POSITIONS.length];
-      clusterIdx++;
-      prevDate = curDate;
+    const byId = new Map((data.policies || []).map(p => [p.id, p]));
+    const markLines = [{
+      xAxis: REAL_DATA_CUTOFF,
+      lineStyle: { color: '#60a5fa', type: 'dashed', width: 1.3 },
+      label: {
+        show: true, formatter: '6/13 实测｜SEIR', position: 'insideEndTop',
+        color: '#93c5fd', fontSize: 10, backgroundColor: 'rgba(15,23,42,0.88)', padding: [2, 6], borderRadius: 3,
+      },
+    }];
+    if (state.animatingDate) {
+      markLines.push({ xAxis: state.animatingDate, lineStyle: { color: THEME.selection, type: 'solid', width: 2 }, label: { show: false } });
     }
 
-    // Build markLines: fixed-width labels with word-wrap so long names
-    // become tall+narrow instead of short+wide → much less horizontal overlap.
-    const markLines = state.selectedPolicyIds.map(pid => {
-      const p = allPolicies.find(ev => ev.id === pid);
-      if (!p) return null;
-      return {
+    const sortedSel = [...state.selectedPolicyIds].map(id => byId.get(id)).filter(Boolean)
+      .sort((a, b) => a.date.localeCompare(b.date));
+    let cluster = 0, prevDate = null;
+    for (const p of sortedSel) {
+      if (prevDate && (new Date(p.date) - new Date(prevDate)) / 864e5 > 2) cluster = 0;
+      markLines.push({
         xAxis: p.date,
         label: {
-          show: true,
-          formatter: p.title,
-          fontSize: 7,
-          width: 64,
-          overflow: 'break',
-          position: posMap[pid],
-          distance: 4,
+          show: true, formatter: p.title, fontSize: 10, width: 110, overflow: 'break',
+          position: MARK_POSITIONS[cluster++ % 3],
+          color: THEME.textStrong, backgroundColor: 'rgba(15,23,42,0.92)',
+          borderColor: POLICY[p.type] || '#94a3b8', borderWidth: 1, padding: [3, 6], borderRadius: 4,
         },
-        lineStyle: { color: POLICY[p.type] || '#999', type: 'dashed', width: 1 },
-      };
-    }).filter(Boolean);
+        lineStyle: { color: POLICY[p.type] || '#94a3b8', type: 'dashed', width: 1.4 },
+      });
+      prevDate = p.date;
+    }
 
     return {
-      backgroundColor: '#f5f7fa',
+      backgroundColor: 'transparent',
       tooltip: {
-        trigger: 'item',
-        confine: true,
+        ...TOOLTIP_BASE, trigger: 'item',
         formatter: params => {
-          if (params.componentType === 'series' && params.seriesType === 'scatter') {
-            // params.value is always the raw array, even when data is an object
-            const v = params.value || [];
-            return `<b>📌 ${v[0]}</b><br/>
-              <b>${params.name}</b><br/>
-              类型: ${v[3]} | 来源: ${v[5]}<br/>
-              <em>${v[4]}</em>`;
-          }
-          return `${params.value[0]}<br/>病例: ${params.value[1]}`;
+          if (params.seriesType !== 'scatter') return `${params.value[0]}<br/>当日新增: <b>${formatNumber(params.value[1])}</b>`;
+          const v = params.value || [];
+          const meta = POLICY_META[v[3]] || { label: v[3], color: '#94a3b8' };
+          return `<div style="max-width:280px;white-space:normal;line-height:1.55;">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
+              <span style="padding:1px 6px;border-radius:4px;font-size:10px;background:${meta.color};color:#070b14;font-weight:bold;">${meta.label}</span>
+              <b style="color:#f8fafc;">${v[0]}</b>
+            </div>
+            <div style="font-weight:600;color:#f8fafc;margin-bottom:3px;">${params.name}</div>
+            <div style="color:#cbd5e1;font-size:11px;margin-bottom:4px;">${v[4] || ''}</div>
+            <div style="color:#8b9bb4;font-size:10px;">来源: ${v[5] || '-'} | 当日新增: ${formatNumber(v[6] || 0)}</div>
+          </div>`;
         },
       },
-      grid: { top: 46, right: 16, bottom: 28, left: 48 },
+      grid: { top: 34, right: 56, bottom: 32, left: 74 },
       xAxis: {
-        type: 'time',
-        axisLabel: { fontSize: 8, rotate: 25 },
-        name: '日期',
-        nameTextStyle: { fontSize: 9 },
+        type: 'time', splitNumber: 7,
+        axisLine: { lineStyle: { color: THEME.axisLine } },
+        axisLabel: { color: THEME.textSecondary, fontSize: 10, hideOverlap: true, formatter: formatMonthDay },
+        splitLine: { show: false },
       },
-      yAxis: {
-        type: 'value',
-        name: '病例数',
-        axisLabel: { fontSize: 8 },
-      },
+      yAxis: [
+        {
+          type: 'value', min: -0.6, max: 4.6, interval: 1,
+          axisLine: { show: false }, axisTick: { show: false },
+          axisLabel: { color: THEME.textSecondary, fontSize: 11, formatter: v => LANE_LABELS[Math.round(v)] || '' },
+          splitLine: { lineStyle: { color: THEME.splitLine, type: 'dashed' } },
+        },
+        {
+          type: 'value', name: '每日病例', nameTextStyle: { color: '#60a5fa', fontSize: 10 },
+          axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false },
+          axisLabel: { color: '#64748b', fontSize: 10, formatter: v => v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v },
+        },
+      ],
       series: [
         {
-          name: '每日病例趋势',
-          type: 'line',
-          data: caseLine,
-          symbol: 'none',
-          lineStyle: { color: '#ddd', width: 1 },
-          z: 1,
-          silent: true,
+          name: '每日病例趋势', type: 'line', yAxisIndex: 1, data: caseLine, smooth: 0.25, symbol: 'none', z: 1, silent: true,
+          lineStyle: { color: 'rgba(59,130,246,0.52)', width: 1.8 },
+          areaStyle: { color: areaGradient('rgba(59,130,246,0.18)', 'rgba(59,130,246,0.01)') },
+          markArea: { silent: true, data: [[{ xAxis: REAL_DATA_CUTOFF, itemStyle: { color: 'rgba(59,130,246,0.05)' } }, { xAxis: fullTimeRange[1] }]] },
         },
         {
-          name: '政策/事件节点',
-          type: 'scatter',
-          data: markerData,
-          z: 10,
-          markLine: markLines.length > 0 ? { silent: true, symbol: 'none', data: markLines } : undefined,
+          name: '政策/事件节点', type: 'scatter', yAxisIndex: 0, data: markerData, z: 10,
+          markLine: { silent: true, symbol: 'none', data: markLines },
         },
       ],
     };
   }
 
-  // Click policy → select/unselect
   chart.on('click', params => {
-    if (params.componentType === 'series' && params.seriesType === 'scatter' && params.data) {
-      const policyId = params.data.value[2];
-      if (!policyId) return;
-      const current = store.getState().selectedPolicyIds;
-      const next = current.includes(policyId)
-        ? current.filter(id => id !== policyId)
-        : [...current, policyId];
-      store.dispatch(setSelectedPolicyIds(next));
-    }
+    const id = params.seriesType === 'scatter' ? params.data?.value?.[2] : null;
+    if (!id) return;
+    const cur = store.getState().selectedPolicyIds;
+    store.dispatch(setSelectedPolicyIds(cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]));
   });
 
-  const _POLICY_KEYS = ['timeRange', 'selectedRegions', 'selectedPolicyIds'];
-  let _lastRendered = null;
+  const KEYS = ['timeRange', 'animatingDate', 'selectedRegions', 'selectedPolicyIds'];
+  let _last = null;
 
   function render(state) {
-    // Skip re-render if relevant state hasn't changed (e.g. hover, animation)
-    if (_lastRendered && stateKeysEqual(_lastRendered, state, _POLICY_KEYS)) return;
-    _lastRendered = { timeRange: state.timeRange, selectedRegions: state.selectedRegions, selectedPolicyIds: state.selectedPolicyIds };
+    if (_last && stateKeysEqual(_last, state, KEYS)) return;
+    _last = Object.fromEntries(KEYS.map(k => [k, state[k]]));
     chart.setOption(buildOption(state), true);
   }
 
-  const unsub = store.subscribe(render);
   render(store.getState());
 
   return {
     render,
     resize: () => chart.resize(),
-    destroy: () => { unsub(); chart.dispose(); },
+    destroy: () => { impactEl?.removeEventListener?.('click', onImpactClick); chart.dispose(); },
   };
 }
